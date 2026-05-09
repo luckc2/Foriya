@@ -504,23 +504,45 @@ let musicMuted   = localStorage.getItem('musicMuted')   === 'true';
 let playlist      = [];   // array de URLs
 let playlistIndex = 0;    // canción actual
 
+const PLAYLIST_LS = 'foriya_music_playlist';
+
 async function initPlaylist() {
   if (!music) return;
   try {
     const archivos = await sb.listFiles('musica');
-    if (!archivos || !archivos.length) return;
+    if (!archivos || !archivos.length) {
+      tryRestorePlaylistFromStorage();
+      return;
+    }
     // Máximo 3 canciones, orden por nombre
     playlist = archivos
       .filter(f => f.name && /\.(mp3|m4a|ogg|wav|aac)$/i.test(f.name))
       .slice(0, 3)
       .map(f => sb.getFileUrl(`musica/${f.name}`));
+    try {
+      localStorage.setItem(PLAYLIST_LS, JSON.stringify(playlist));
+    } catch (e) { /* ignore */ }
     // Restaurar índice guardado
     const savedIdx = parseInt(localStorage.getItem('musicIndex') || '0');
     playlistIndex  = (savedIdx < playlist.length) ? savedIdx : 0;
     loadTrack(playlistIndex, false, true);
   } catch(e) {
     console.warn('Error cargando playlist', e);
+    tryRestorePlaylistFromStorage();
   }
+}
+
+function tryRestorePlaylistFromStorage() {
+  try {
+    const raw = localStorage.getItem(PLAYLIST_LS);
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    if (!Array.isArray(saved) || !saved.length) return;
+    playlist = saved;
+    const savedIdx = parseInt(localStorage.getItem('musicIndex') || '0');
+    playlistIndex  = (savedIdx < playlist.length) ? savedIdx : 0;
+    loadTrack(playlistIndex, false, true);
+  } catch (e) { /* ignore */ }
 }
 
 function loadTrack(idx, autoplay = true, restoreTime = false) {

@@ -105,9 +105,11 @@ const sb = {
     return res.ok;
   },
 
-  // Devuelve la URL pública de un archivo con cache-bust por timestamp
+  // URL pública estable (sin ?t=) para que el SW pueda reutilizar la misma entrada en Cache Storage offline.
+  // Si sustituyes un archivo con el mismo nombre, usa otro nombre o sube de CACHE_VERSION en sw.js.
   getFileUrl(path) {
-    return `${SUPABASE_URL}/storage/v1/object/public/fotos/${path}?t=${Date.now()}`;
+    const clean = path.startsWith('/') ? path.slice(1) : path;
+    return `${SUPABASE_URL}/storage/v1/object/public/fotos/${clean}`;
   }
 };
 
@@ -117,11 +119,31 @@ let _contenidoCache = null;
 
 // Devuelve todos los contenidos como objeto { clave: valor }.
 // Cachea el resultado para evitar peticiones repetidas en la misma sesión
+const CONTENIDO_LS = 'foriya_contenido';
+
 async function getContenido() {
   if (_contenidoCache) return _contenidoCache;
-  const data = await sb.getAll();
+  try {
+    const data = await sb.getAll();
+    if (Array.isArray(data) && data.length > 0) {
+      _contenidoCache = {};
+      data.forEach(row => { _contenidoCache[row.clave] = row.valor; });
+      try {
+        localStorage.setItem(CONTENIDO_LS, JSON.stringify(_contenidoCache));
+      } catch (e) { /* ignore quota */ }
+      return _contenidoCache;
+    }
+  } catch (e) { /* red / SW */ }
+
+  try {
+    const raw = localStorage.getItem(CONTENIDO_LS);
+    if (raw) {
+      _contenidoCache = JSON.parse(raw);
+      return _contenidoCache;
+    }
+  } catch (e) { /* ignore */ }
+
   _contenidoCache = {};
-  data.forEach(row => { _contenidoCache[row.clave] = row.valor; });
   return _contenidoCache;
 }
 
