@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="CSS/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Cinzel:wght@400;600&family=Lato:wght@300;400&display=swap" rel="stylesheet">
+  <title>Carta</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#ff4d6d">
+  <link rel="icon" href="icons/icon-512.png" type="image/png">
+  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+  <script>
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+    OneSignalDeferred.push(async function(OneSignal) {
+      await OneSignal.init({ appId: "a7b23dba-a7ba-4106-b62e-c7f8aa6ea0dd", notifyButton: { enable: true } });
+    });
+  </script>
+  <style>
+    /* VIDEOS GRID */
+    .videos-grid {
+      width: 100%; max-width: 420px;
+      margin: 0 auto 20px;
+      display: flex; flex-direction: column; gap: 20px;
+    }
+    .video-card {
+      border-radius: 20px; overflow: hidden;
+      box-shadow: 0 12px 35px rgba(0,0,0,0.18);
+      background: white; position: relative; padding: 12px;
+    }
+    .video-card video {
+      width: 100%; max-height: 460px; object-fit: cover;
+      display: block; border-radius: 12px;
+    }
+    .video-card .delete-btn {
+      position: absolute; top: 18px; right: 18px;
+      width: 32px; height: 32px;
+      border-radius: 50%; border: none;
+      background: rgba(255,77,109,0.85); color: white;
+      font-size: 1rem; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; transition: opacity 0.3s; z-index: 10;
+    }
+    .video-card:hover .delete-btn { opacity: 1; }
+
+    .upload-row { display: flex; justify-content: center; margin: 8px 0; }
+    .loader {
+      text-align: center; color: rgba(255,255,255,0.7);
+      font-style: italic; font-family: 'Cormorant Garamond', serif;
+      font-size: 1.1rem; padding: 20px;
+    }
+    #videoInput { display: none; }
+  </style>
+</head>
+<body>
+  <canvas id="lilyCanvas"></canvas>
+  <button class="music-btn" id="musicBtn">♪</button>
+  <audio id="bgmusic"></audio>
+  <div class="upload-progress" id="uploadProgress">Subiendo... 🌸</div>
+
+  <div class="page active" id="page2">
+    <span class="section-label">Para ti</span>
+    <h2 class="section-title">Carta </h2>
+    <div class="section-divider"></div>
+
+    <button class="nav-btn solid" style="margin-bottom:28px;" onclick="openLetter()">
+      💌 &nbsp; Abrir mi carta
+    </button>
+
+    <div class="letter-card" id="letterCard">
+      <p class="letter-greeting" id="carta-saludo">...</p>
+      <div class="letter-body">
+        <p id="carta-p1">...</p>
+        <p id="carta-p2">...</p>
+        <p id="carta-p3">...</p>
+        <p id="carta-p4">...</p>
+      </div>
+      <p class="letter-signature" id="carta-firma">...</p>
+      <div class="letter-lilies">🦇</div>
+    </div>
+
+    <!-- VIDEOS -->
+    <span class="section-label" style="margin-top:10px;">Recuerdos</span>
+    <h2 class="section-title" id="carta-video-titulo">Videos 🎞️</h2>
+    <div class="section-divider"></div>
+
+    <div class="upload-row">
+      <button class="upload-btn" onclick="document.getElementById('videoInput').click()">
+        <span>🎬</span> Subir video
+      </button>
+    </div>
+    <input type="file" id="videoInput" accept="video/*" multiple>
+
+    <div class="videos-grid" id="videosGrid">
+      <div class="loader">Cargando videos... 🎞️</div>
+    </div>
+
+    <div style="text-align:center;margin-bottom:30px;margin-top:10px;">
+      <p style="font-family:'Cormorant Garamond',serif;font-style:italic;font-size:1.5rem;color:white;text-shadow:0 2px 10px rgba(0,0,0,0.15);margin-bottom:8px;" id="carta-cierre">Cierre 1</p>
+      <p style="font-size:0.7rem;letter-spacing:0.45em;text-transform:uppercase;color:rgba(255,255,255,0.8);" id="carta-cierre2">Cierre 2</p>
+    </div>
+
+    <!-- INSTRUCCIONES PWA -->
+    <div style="text-align:center;margin-bottom:30px;">
+      <p style="font-family:'Cormorant Garamond',serif;font-style:italic;font-size:1.3rem;color:white;margin-bottom:20px;">Instala esta app en tu celular ♡</p>
+      <div style="display:flex;flex-wrap:wrap;gap:15px;justify-content:center;">
+        <div style="background:white;border-radius:20px;padding:20px;max-width:240px;box-shadow:0 10px 25px rgba(0,0,0,0.15);">
+          <p style="font-size:0.65rem;letter-spacing:0.3em;text-transform:uppercase;color:#ff4d6d;margin-bottom:10px;">iPhone (Safari)</p>
+          <p style="font-family:'Cormorant Garamond',serif;font-size:0.95rem;color:#333;">1. Toca compartir ⬆️<br>2. "Agregar a inicio"<br>3. Presiona "Agregar" 💖</p>
+        </div>
+        <div style="background:white;border-radius:20px;padding:20px;max-width:240px;box-shadow:0 10px 25px rgba(0,0,0,0.15);">
+          <p style="font-size:0.65rem;letter-spacing:0.3em;text-transform:uppercase;color:#ff4d6d;margin-bottom:10px;">Android (Chrome)</p>
+          <p style="font-family:'Cormorant Garamond',serif;font-size:0.95rem;color:#333;">1. Toca los 3 puntos ⋮<br>2. "Agregar a inicio"<br>3. Instalar ✨</p>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:8px;">
+      <a href="album.html" class="nav-btn">← Galería</a>
+      <a href="final.html" class="nav-btn">♡ Sorpresa final →</a>
+    </div>
+  </div>
+
+  <script src="JS/supabase.js"></script>
+  <script src="JS/script.js"></script>
+  <script>
+  const MAX_VIDEOS = 8;
+
+  document.addEventListener('DOMContentLoaded', async () => {
+    try {
+      const c = await getContenido();
+      document.body.style.background = `linear-gradient(135deg, ${c.app_color1||'#ff758c'}, ${c.app_color2||'#ff7eb3'})`;
+      document.getElementById('carta-saludo').textContent       = c.carta_saludo || '';
+      document.getElementById('carta-p1').textContent           = c.carta_p1     || '';
+      document.getElementById('carta-p2').textContent           = c.carta_p2     || '';
+      document.getElementById('carta-p3').textContent           = c.carta_p3     || '';
+      document.getElementById('carta-p4').textContent           = c.carta_p4     || '';
+      document.getElementById('carta-firma').textContent        = c.carta_firma  || '';
+      document.getElementById('carta-cierre').textContent       = c.carta_cierre  || 'Cierre 1';
+      document.getElementById('carta-cierre2').textContent      = c.carta_cierre2 || 'Cierre 2';
+      document.getElementById('carta-video-titulo').textContent = c.carta_video_titulo || 'Videos 🎞️';
+    } catch(e) {}
+
+    await cargarVideos();
+
+    document.getElementById('videoInput').addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files);
+      if (!files.length) return;
+      const archivos = await sb.listFiles('videos');
+      const actuales = (archivos || []).filter(f => f.name && /\.(mp4|mov|webm|avi)$/i.test(f.name));
+      const disponibles = MAX_VIDEOS - actuales.length;
+      if (disponibles <= 0) { alert(`Ya alcanzaste el límite de ${MAX_VIDEOS} videos 🎬`); e.target.value = ''; return; }
+      const filesToUpload = files.slice(0, disponibles);
+      if (files.length > disponibles) alert(`Solo puedes subir ${disponibles} video(s) más (límite: ${MAX_VIDEOS}) 🎬`);
+      const progress = document.getElementById('uploadProgress');
+      progress.style.display = 'block';
+      for (const file of filesToUpload) {
+        progress.textContent = `Subiendo video... 🎬`;
+        await sb.uploadFile('videos', file);
+      }
+      progress.textContent = '¡Listo! ✅';
+      setTimeout(() => progress.style.display = 'none', 2000);
+      e.target.value = '';
+      await cargarVideos();
+    });
+  });
+
+  async function cargarVideos() {
+    const grid = document.getElementById('videosGrid');
+    try {
+      const archivos = await sb.listFiles('videos');
+      const videos   = (archivos || []).filter(f => f.name && /\.(mp4|mov|webm|avi)$/i.test(f.name));
+      const limitAlcanzado = videos.length >= MAX_VIDEOS;
+      document.querySelectorAll('.upload-btn').forEach(btn => {
+        btn.style.opacity       = limitAlcanzado ? '0.4' : '1';
+        btn.style.pointerEvents = limitAlcanzado ? 'none' : 'auto';
+      });
+      if (!videos.length) { grid.innerHTML = '<div class="loader">No hay videos aún 🎬</div>'; return; }
+      grid.innerHTML = videos.map(f => {
+        const url = sb.getFileUrl(`videos/${f.name}`);
+        return `
+          <div class="video-card">
+            <video controls playsinline preload="metadata">
+              <source src="${url}" type="video/mp4">
+            </video>
+            <button class="delete-btn" onclick="eliminarVideo('videos/${f.name}')">×</button>
+          </div>`;
+      }).join('');
+    } catch(e) {
+      grid.innerHTML = '<div class="loader">Error cargando videos</div>';
+    }
+  }
+
+  async function eliminarVideo(path) {
+    if (!confirm('¿Eliminar este video?')) return;
+    const ok = await sb.deleteFile(path);
+    if (ok) {
+      await new Promise(r => setTimeout(r, 800));
+      await cargarVideos();
+    } else {
+      alert('Error al eliminar, intenta de nuevo');
+    }
+  }
+
+  window.addEventListener('load', () => { launchConfetti(); });
+  </script>
+</body>
+</html>

@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin ⚙️</title>
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700&family=Cormorant+Garamond:ital,wght@1,300&display=swap" rel="stylesheet">
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family: 'Lato', sans-serif; background: #0d0d1a; color: #e0e0f0; min-height: 100vh; }
+    #loginScreen { position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#0d0d1a,#1a1a35);z-index:999; }
+    .login-card { background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:24px;padding:40px 32px;width:100%;max-width:360px;text-align:center;backdrop-filter:blur(20px); }
+    .login-card h2 { font-size:1.6rem;font-weight:300;color:white;margin-bottom:8px; }
+    .login-card p { font-size:0.8rem;color:rgba(255,255,255,0.4);letter-spacing:0.2em;margin-bottom:28px; }
+    .login-input { width:100%;padding:14px 18px;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.15);border-radius:12px;color:white;font-size:1rem;outline:none;margin-bottom:16px;transition:border-color 0.3s; }
+    .login-input:focus { border-color:#ff758c; }
+    .login-btn { width:100%;padding:14px;background:linear-gradient(135deg,#ff758c,#ff7eb3);border:none;border-radius:12px;color:white;font-size:0.9rem;font-weight:700;letter-spacing:0.1em;cursor:pointer;transition:opacity 0.3s; }
+    .login-btn:hover { opacity:0.85; }
+    .login-error { color:#ff6b8a;font-size:0.8rem;margin-top:10px;display:none; }
+    #adminPanel { display:none; }
+    .admin-header { background:rgba(255,255,255,0.04);border-bottom:1px solid rgba(255,255,255,0.08);padding:18px 24px;display:flex;align-items:center;justify-content:space-between; }
+    .admin-header h1 { font-size:1.1rem;font-weight:400;color:white;letter-spacing:0.1em; }
+    .btn-back { padding:8px 18px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:100px;color:rgba(255,255,255,0.7);font-size:0.78rem;cursor:pointer;text-decoration:none;letter-spacing:0.1em;transition:all 0.3s; }
+    .btn-back:hover { background:rgba(255,255,255,0.15);color:white; }
+    .admin-body { padding:24px;max-width:700px;margin:auto; }
+    .section { background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:20px;padding:24px;margin-bottom:20px; }
+    .section-title { font-size:0.7rem;letter-spacing:0.5em;text-transform:uppercase;color:#ff7eb3;margin-bottom:18px;display:flex;align-items:center;gap:8px; }
+    .field { margin-bottom:16px; }
+    .field label { display:block;font-size:0.72rem;color:rgba(255,255,255,0.5);letter-spacing:0.2em;margin-bottom:6px;text-transform:uppercase; }
+    .field input,.field textarea,.field select { width:100%;padding:12px 14px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:10px;color:white;font-size:0.9rem;outline:none;font-family:'Lato',sans-serif;transition:border-color 0.3s;resize:vertical; }
+    .field input:focus,.field textarea:focus,.field select:focus { border-color:#ff758c; }
+    .field select option { background:#1a1a35; }
+    .color-row { display:flex;gap:12px;align-items:center; }
+    .color-row input[type="color"] { width:50px;height:44px;padding:2px;border-radius:8px;cursor:pointer;flex-shrink:0; }
+    .color-preview { flex:1;height:44px;border-radius:10px;transition:background 0.3s; }
+    .anim-grid { display:grid;grid-template-columns:repeat(2,1fr);gap:12px; }
+    .anim-option { border:2px solid rgba(255,255,255,0.1);border-radius:14px;padding:16px;text-align:center;cursor:pointer;transition:all 0.3s;background:rgba(255,255,255,0.03); }
+    .anim-option:hover { border-color:#ff758c;background:rgba(255,117,140,0.08); }
+    .anim-option.selected { border-color:#ff758c;background:rgba(255,117,140,0.15); }
+    .anim-option .emoji { font-size:2rem;margin-bottom:8px;display:block; }
+    .anim-option p { font-size:0.78rem;color:rgba(255,255,255,0.7); }
+    .save-btn { width:100%;padding:16px;background:linear-gradient(135deg,#ff758c,#ff7eb3);border:none;border-radius:14px;color:white;font-size:0.9rem;font-weight:700;letter-spacing:0.15em;cursor:pointer;transition:opacity 0.3s;margin-top:8px; }
+    .save-btn:hover { opacity:0.85; }
+    .save-btn:disabled { opacity:0.5;cursor:not-allowed; }
+    .toast { position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.85);color:white;padding:12px 24px;border-radius:100px;font-size:0.85rem;z-index:9999;opacity:0;transition:opacity 0.3s;pointer-events:none; }
+    .toast.show { opacity:1; }
+    .media-grid { display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px; }
+    .media-item { position:relative;border-radius:10px;overflow:hidden;aspect-ratio:1;background:rgba(255,255,255,0.05); }
+    .media-item img,.media-item video { width:100%;height:100%;object-fit:cover; }
+    .media-item .del { position:absolute;top:4px;right:4px;width:24px;height:24px;background:rgba(255,0,0,0.7);color:white;border:none;border-radius:50%;cursor:pointer;font-size:0.8rem;display:flex;align-items:center;justify-content:center; }
+    .upload-area { border:2px dashed rgba(255,255,255,0.2);border-radius:14px;padding:20px;text-align:center;cursor:pointer;transition:all 0.3s;margin-top:12px; }
+    .upload-area:hover { border-color:#ff758c;background:rgba(255,117,140,0.05); }
+    .upload-area p { font-size:0.8rem;color:rgba(255,255,255,0.5);margin-top:6px; }
+    input[type="file"] { display:none; }
+    .img-preview-wrap { margin-top:14px;text-align:center; }
+    .img-preview-wrap img { max-height:140px;max-width:100%;object-fit:contain;border-radius:12px;border:1px solid rgba(255,255,255,0.12); }
+    .img-preview-label { font-size:0.7rem;color:rgba(255,255,255,0.4);margin-top:6px; }
+    .aura-preview-wrap { display:flex;align-items:center;gap:14px;margin-top:14px; }
+    .aura-preview-img { width:64px;height:64px;object-fit:contain;border-radius:8px;background:rgba(255,255,255,0.04);flex-shrink:0; }
+    .aura-preview-label { font-size:0.72rem;color:rgba(255,255,255,0.4); }
+    .inner-sep { border-top:1px solid rgba(255,255,255,0.07);padding-top:16px;margin-top:12px; }
+    .inner-label { font-size:0.72rem;color:#ff7eb3;letter-spacing:0.2em;text-transform:uppercase;margin-bottom:12px; }
+    .fields-2col { display:grid;grid-template-columns:1fr 1fr;gap:12px; }
+    @media(max-width:480px) { .admin-body{padding:16px;} .anim-grid{grid-template-columns:repeat(2,1fr);} .media-grid{grid-template-columns:repeat(2,1fr);} .fields-2col{grid-template-columns:1fr;} }
+  </style>
+</head>
+<body>
+
+<div id="loginScreen">
+  <div class="login-card">
+    <h2>⚙️ Panel Admin</h2>
+    <p>ACCESO RESTRINGIDO</p>
+    <input type="password" id="passInput" class="login-input" placeholder="Contraseña">
+    <button class="login-btn" onclick="checkPass()">Entrar</button>
+    <p class="login-error" id="loginError">Contraseña incorrecta</p>
+  </div>
+</div>
+
+<div id="adminPanel">
+  <div class="admin-header">
+    <h1>⚙️ Configuración</h1>
+    <a href="index.html" class="btn-back">← Volver a la app</a>
+  </div>
+
+  <div class="admin-body">
+
+    <!-- 1. APARIENCIA -->
+    <div class="section">
+      <div class="section-title">🎨 Apariencia</div>
+      <div class="field">
+        <label>Colores</label>
+        <div class="color-row">
+          <input type="color" id="color1" value="#ff758c" oninput="updatePreview()">
+          <input type="color" id="color2" value="#ff7eb3" oninput="updatePreview()">
+          <div class="color-preview" id="colorPreview"></div>
+        </div>
+      </div>
+      <div class="field">
+        <label>Animación central</label>
+        <div class="anim-grid">
+          <div class="anim-option selected" data-anim="lirio" onclick="selectAnim(this)"><span class="emoji">🌸</span><p>Lirio</p></div>
+          <div class="anim-option" data-anim="kitty" onclick="selectAnim(this)"><img src="https://xwrtlrwrdgdaruelgxnw.supabase.co/storage/v1/object/public/fotos/imagenes/hello_kitty.png" style="width:56px;height:56px;object-fit:contain;margin-bottom:8px;filter:drop-shadow(0 0 6px rgba(255,105,180,0.6));"><p>Hello Kitty</p></div>
+          <div class="anim-option" data-anim="spider" onclick="selectAnim(this)"><img src="https://xwrtlrwrdgdaruelgxnw.supabase.co/storage/v1/object/public/fotos/imagenes/spiderman.png" style="width:56px;height:56px;object-fit:contain;margin-bottom:8px;filter:drop-shadow(0 0 6px rgba(220,0,0,0.7));"><p>Spiderman</p></div>
+          <div class="anim-option" data-anim="batman" onclick="selectAnim(this)"><img src="https://xwrtlrwrdgdaruelgxnw.supabase.co/storage/v1/object/public/fotos/imagenes/batman.png" style="width:56px;height:56px;object-fit:contain;margin-bottom:8px;filter:drop-shadow(0 0 6px rgba(200,160,30,0.6));"><p>Batman</p></div>
+          <div class="anim-option" data-anim="especial" onclick="selectAnim(this)"><span class="emoji">✨</span><p>Imagen especial</p></div>
+        </div>
+      </div>
+      <button class="save-btn" onclick="guardarApariencia()">Guardar apariencia</button>
+    </div>
+
+    <!-- 2. IMAGEN ESPECIAL -->
+    <div class="section">
+      <div class="section-title">🧍 Imagen especial</div>
+      <div class="upload-area" onclick="document.getElementById('imgEspecial').click()">
+        <div style="font-size:1.8rem">✨</div>
+        <p>Subir imagen PNG (sin fondo)</p>
+      </div>
+      <input type="file" id="imgEspecial" accept="image/png,image/webp" onchange="subirImagenEspecial(this)">
+      <div class="img-preview-wrap" id="especialPreviewWrap" style="display:none;">
+        <img id="especialPreviewImg" src="" alt="Imagen especial actual">
+        <p class="img-preview-label">Imagen actual</p>
+        <button class="save-btn" style="margin-top:8px;background:rgba(255,80,80,0.7);" onclick="eliminarImagenEspecial()">Eliminar imagen especial</button>
+      </div>
+    </div>
+
+    <!-- 3. AURA -->
+    <div class="section">
+      <div class="section-title">🌈 Aura de la imagen especial</div>
+      <div class="field">
+        <label>Color del aura</label>
+        <div class="color-row">
+          <input type="color" id="color_aura" value="#ff4d6d" oninput="updateAuraPreview()">
+          <div class="color-preview" id="auraColorPreview" style="background:#ff4d6d;"></div>
+        </div>
+      </div>
+      <div class="aura-preview-wrap">
+        <img id="auraPreviewImg" class="aura-preview-img" src="" alt="">
+        <div>
+          <p class="aura-preview-label">Vista previa del aura</p>
+          <p class="aura-preview-label" style="margin-top:4px;font-size:0.65rem;">(se aplica en la página final)</p>
+        </div>
+      </div>
+      <button class="save-btn" onclick="guardarSeccion(['color_aura'])">Guardar aura</button>
+    </div>
+
+    <!-- 4. TEXTOS PORTADA -->
+    <div class="section">
+      <div class="section-title">🏠 Textos — Portada</div>
+      <div class="field"><label>Nombre principal</label><input type="text" id="app_nombre" placeholder="Nombre"></div>
+      <div class="field"><label>Subtítulo</label><input type="text" id="index_subtitulo" placeholder="Subtitulo"></div>
+      <div class="field"><label>Fecha especial</label><input type="text" id="index_fecha" placeholder="En tu día especial ✨"></div>
+      <div class="field"><label>Texto del badge (cuadrito)</label><input type="text" id="index_badge" placeholder="Frase"></div>
+      <button class="save-btn" onclick="guardarSeccion(['app_nombre','index_subtitulo','index_fecha','index_badge'])">Guardar portada</button>
+    </div>
+
+    <!-- 5. TEXTOS GALERÍA -->
+    <div class="section">
+      <div class="section-title">📸 Textos — Galería</div>
+      <div class="field"><label>Título galería</label><input type="text" id="album_titulo" placeholder="Titulo de Galería"></div>
+
+      <div class="inner-sep">
+        <p class="inner-label">🖼️ Captions — Carrusel (máx 8 fotos)</p>
+        <div class="fields-2col">
+          <div class="field"><label>Foto 1</label><input type="text" id="caption_1"></div>
+          <div class="field"><label>Foto 2</label><input type="text" id="caption_2"></div>
+          <div class="field"><label>Foto 3</label><input type="text" id="caption_3"></div>
+          <div class="field"><label>Foto 4</label><input type="text" id="caption_4"></div>
+          <div class="field"><label>Foto 5</label><input type="text" id="caption_5"></div>
+          <div class="field"><label>Foto 6</label><input type="text" id="caption_6"></div>
+          <div class="field"><label>Foto 7</label><input type="text" id="caption_7"></div>
+          <div class="field"><label>Foto 8</label><input type="text" id="caption_8"></div>
+        </div>
+      </div>
+
+      <div class="inner-sep">
+        <p class="inner-label">📷 Captions — Polaroid (máx 14 fotos)</p>
+        <div class="fields-2col">
+          <div class="field"><label>Foto 1</label><input type="text" id="polaroid_1"></div>
+          <div class="field"><label>Foto 2</label><input type="text" id="polaroid_2"></div>
+          <div class="field"><label>Foto 3</label><input type="text" id="polaroid_3"></div>
+          <div class="field"><label>Foto 4</label><input type="text" id="polaroid_4"></div>
+          <div class="field"><label>Foto 5</label><input type="text" id="polaroid_5"></div>
+          <div class="field"><label>Foto 6</label><input type="text" id="polaroid_6"></div>
+          <div class="field"><label>Foto 7</label><input type="text" id="polaroid_7"></div>
+          <div class="field"><label>Foto 8</label><input type="text" id="polaroid_8"></div>
+          <div class="field"><label>Foto 9</label><input type="text" id="polaroid_9"></div>
+          <div class="field"><label>Foto 10</label><input type="text" id="polaroid_10"></div>
+          <div class="field"><label>Foto 11</label><input type="text" id="polaroid_11"></div>
+          <div class="field"><label>Foto 12</label><input type="text" id="polaroid_12"></div>
+          <div class="field"><label>Foto 13</label><input type="text" id="polaroid_13"></div>
+          <div class="field"><label>Foto 14</label><input type="text" id="polaroid_14"></div>
+        </div>
+      </div>
+
+      <button class="save-btn" onclick="guardarSeccion(['album_titulo','caption_1','caption_2','caption_3','caption_4','caption_5','caption_6','caption_7','caption_8','polaroid_1','polaroid_2','polaroid_3','polaroid_4','polaroid_5','polaroid_6','polaroid_7','polaroid_8','polaroid_9','polaroid_10','polaroid_11','polaroid_12','polaroid_13','polaroid_14'])">Guardar galería</button>
+    </div>
+
+    <!-- 6. TEXTOS CARTA -->
+    <div class="section">
+      <div class="section-title">💌 Textos — Carta</div>
+      <div class="field"><label>Saludo</label><input type="text" id="carta_saludo"></div>
+      <div class="field"><label>Párrafo 1</label><textarea id="carta_p1" rows="3"></textarea></div>
+      <div class="field"><label>Párrafo 2</label><textarea id="carta_p2" rows="3"></textarea></div>
+      <div class="field"><label>Párrafo 3</label><textarea id="carta_p3" rows="3"></textarea></div>
+      <div class="field"><label>Párrafo 4</label><textarea id="carta_p4" rows="3"></textarea></div>
+      <div class="field"><label>Firma</label><input type="text" id="carta_firma"></div>
+      <div class="field"><label>Cierre</label><input type="text" id="carta_cierre"></div>
+      <div class="field"><label>Cierre 2</label><input type="text" id="carta_cierre2"></div>
+      <button class="save-btn" onclick="guardarSeccion(['carta_saludo','carta_p1','carta_p2','carta_p3','carta_p4','carta_firma','carta_cierre','carta_cierre2'])">Guardar carta</button>
+    </div>
+
+    <!-- 7. CONTADOR -->
+    <div class="section">
+      <div class="section-title">⏳ Contador</div>
+      <div class="field">
+        <label>Tipo de contador</label>
+        <select id="tipo_contador" onchange="toggleContadorUI()">
+          <option value="cumple">Cumpleaños 🎂 — cuenta regresiva</option>
+          <option value="relacion">Relación ❤️ — tiempo juntos</option>
+        </select>
+      </div>
+
+      <!-- CUMPLEAÑOS -->
+      <div id="camposCumple">
+        <div class="inner-sep">
+          <p class="inner-label">🌸 Textos página final — Cumpleaños</p>
+          <div class="field"><label>Nombre en animación</label><input type="text" id="final_nombre" placeholder="Nombre"></div>
+          <div class="field"><label>Label del contador</label><input type="text" id="final_label_contador" placeholder="Días para tu próximo cumpleaños"></div>
+          <div class="field"><label>Título overlay</label><input type="text" id="cumple_overlay_titulo" placeholder="Nació una persona que lo cambiaría todo"></div>
+          <div class="field"><label>Mensaje overlay</label><input type="text" id="cumple_overlay_msg" placeholder="Feliz cumpleaños ♡"></div>
+        </div>
+        <div class="inner-sep">
+          <p class="inner-label">📅 Fecha de cumpleaños</p>
+          <div class="fields-2col">
+            <div class="field"><label>Día</label><input type="number" id="cumple_dia" min="1" max="31" placeholder="29"></div>
+            <div class="field"><label>Mes</label>
+              <select id="cumple_mes">
+                <option value="1">Enero</option><option value="2">Febrero</option><option value="3">Marzo</option>
+                <option value="4">Abril</option><option value="5">Mayo</option><option value="6">Junio</option>
+                <option value="7">Julio</option><option value="8">Agosto</option><option value="9">Septiembre</option>
+                <option value="10">Octubre</option><option value="11">Noviembre</option><option value="12">Diciembre</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="inner-sep">
+          <p class="inner-label">🎂 Frases modo cumpleaños</p>
+          <div class="field"><label>Frase 1</label><input type="text" id="final_frase1" placeholder="Única como un lirio 🌷"></div>
+          <div class="field"><label>Frase 2</label><input type="text" id="final_frase2" placeholder="Tan hermosa que me enamora ❤"></div>
+          <div class="field"><label>Frase 3</label><input type="text" id="final_frase3" placeholder="Feliz cumpleaños ♡"></div>
+          <div class="field"><label>Frase 4</label><input type="text" id="final_frase4" placeholder="Hoy es tu día especial 🦇"></div>
+          <div class="field"><label>Frase 5</label><input type="text" id="final_frase5" placeholder="Me traes loco <3"></div>
+        </div>
+      </div>
+
+      <!-- RELACIÓN -->
+      <div id="camposRelacion" style="display:none;">
+        <div class="inner-sep">
+          <p class="inner-label">🌸 Textos página final — Relación</p>
+          <div class="field"><label>Nombre en animación</label><input type="text" id="rel_nombre" placeholder="Nombre"></div>
+          <div class="field"><label>Label del contador</label><input type="text" id="rel_label_contador" placeholder="Tiempo juntos ❤️"></div>
+        </div>
+        <div class="inner-sep">
+          <p class="inner-label">📅 Fecha inicio de relación</p>
+          <div class="field"><input type="date" id="fecha_relacion"></div>
+          <p style="font-size:0.75rem;color:rgba(255,255,255,0.35);margin-top:4px;">El contador mostrará el tiempo transcurrido desde esa fecha ❤️</p>
+        </div>
+        <div class="inner-sep">
+          <p class="inner-label">💌 Frases modo relación</p>
+          <div class="field"><label>Frase 1</label><input type="text" id="rel_frase1" placeholder="Gracias por estar aquí ❤️"></div>
+          <div class="field"><label>Frase 2</label><input type="text" id="rel_frase2" placeholder="Cada día contigo es especial 🌸"></div>
+          <div class="field"><label>Frase 3</label><input type="text" id="rel_frase3" placeholder="Eres mi persona favorita ♡"></div>
+          <div class="field"><label>Frase 4</label><input type="text" id="rel_frase4" placeholder="Te quiero más cada segundo 💕"></div>
+          <div class="field"><label>Frase 5</label><input type="text" id="rel_frase5" placeholder="Juntos es mejor ✨"></div>
+        </div>
+      </div>
+
+      <button class="save-btn" onclick="guardarSeccionContador()">Guardar contador</button>
+    </div>
+
+    <!-- 8. FOTOS CARRUSEL -->
+    <div class="section">
+      <div class="section-title">🖼️ Fotos del Carrusel <span style="font-size:0.65rem;opacity:0.5;margin-left:6px;">máx 8</span></div>
+      <div class="media-grid" id="fotosCarrusel"></div>
+      <div class="upload-area" onclick="document.getElementById('inputCarrusel').click()">
+        <div style="font-size:1.8rem">🖼️</div>
+        <p>Subir al carrusel</p>
+      </div>
+      <input type="file" id="inputCarrusel" multiple accept="image/*" onchange="subirFotos(this, 'carrusel', 8)">
+    </div>
+
+    <!-- 9. FOTOS POLAROID -->
+    <div class="section">
+      <div class="section-title">📷 Fotos Polaroid <span style="font-size:0.65rem;opacity:0.5;margin-left:6px;">máx 14</span></div>
+      <div class="media-grid" id="fotosPolaroid"></div>
+      <div class="upload-area" onclick="document.getElementById('inputPolaroid').click()">
+        <div style="font-size:1.8rem">📷</div>
+        <p>Subir polaroid</p>
+      </div>
+      <input type="file" id="inputPolaroid" multiple accept="image/*" onchange="subirFotos(this, 'polaroid', 14)">
+    </div>
+
+    <!-- 10. VIDEOS -->
+    <div class="section">
+      <div class="section-title">🎬 Gestión de Videos <span style="font-size:0.65rem;opacity:0.5;margin-left:6px;">máx 5</span></div>
+      <div class="media-grid" id="videosAdmin"></div>
+      <div class="upload-area" onclick="document.getElementById('adminVideoInput').click()">
+        <div style="font-size:1.8rem">🎬</div>
+        <p>Subir videos</p>
+      </div>
+      <input type="file" id="adminVideoInput" accept="video/*" multiple onchange="subirVideos(this)">
+    </div>
+
+    <!-- 11. MÚSICA -->
+    <div class="section">
+      <div class="section-title">🎵 Música — Playlist (máx. 3)</div>
+
+      <!-- Lista de canciones actuales -->
+      <div id="musicList" style="margin-bottom:16px;display:flex;flex-direction:column;gap:10px;">
+        <p style="color:rgba(255,255,255,0.3);font-size:0.8rem;">Cargando canciones...</p>
+      </div>
+
+      <!-- Subir nueva canción -->
+      <div id="musicUploadWrap">
+        <div class="upload-area" onclick="document.getElementById('adminMusicInput').click()" id="musicUploadArea">
+          <div style="font-size:1.8rem">🎵</div>
+          <p id="musicUploadLabel">Subir canción (quedan 3 slots)</p>
+        </div>
+        <input type="file" id="adminMusicInput" accept="audio/*" onchange="subirMusica(this)">
+      </div>
+
+      <!-- Aviso sin internet -->
+      <div id="offlineWarnMusic" style="display:none;margin-top:12px;padding:10px 14px;background:rgba(255,180,0,0.1);border:1px solid rgba(255,180,0,0.3);border-radius:10px;font-size:0.78rem;color:rgba(255,220,100,0.9);">
+        ⚠️ Sin conexión — no se pueden subir ni eliminar canciones ahora.
+      </div>
+    </div>
+
+    <!-- 12. CONTRASEÑA -->
+    <div class="section">
+      <div class="section-title">🔐 Contraseña Admin</div>
+      <div class="field"><label>Nueva contraseña</label><input type="password" id="nueva_pass" placeholder="Nueva contraseña"></div>
+      <div class="field"><label>Confirmar</label><input type="password" id="confirma_pass" placeholder="Confirmar"></div>
+      <button class="save-btn" onclick="cambiarPass()">Cambiar contraseña</button>
+    </div>
+
+    <!-- 13. GUÍA -->
+    <div class="section">
+      <div class="section-title">📘 Guía rápida de uso</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:15px;">
+        <div style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);padding:18px;border-radius:18px;">
+          <h3 style="margin-top:0;">🤖 Subir música en Android</h3>
+          <ol style="padding-left:18px;line-height:1.6;"><li>Descarga una canción en formato <b>.mp3</b></li><li>Guárdala en <b>Descargas</b> o <b>Archivos</b></li><li>Ve a la sección Música</li><li>Pulsa <b>Subir música</b></li><li>Selecciona el archivo MP3 🎵</li></ol>
+          <small>Solo archivos .mp3</small>
+        </div>
+        <div style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);padding:18px;border-radius:18px;">
+          <h3 style="margin-top:0;">🍎 Subir música en iPhone</h3>
+          <ol style="padding-left:18px;line-height:1.6;"><li>Descarga la canción en formato <b>.mp3</b></li><li>Guárdala en la app <b>Archivos</b></li><li>Abre esta app/web</li><li>Pulsa <b>Subir música</b></li><li>Busca el archivo y selecciónalo 🎶</li></ol>
+          <small>No funciona desde Apple Music directamente.</small>
+        </div>
+        <div style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);padding:18px;border-radius:18px;">
+          <h3 style="margin-top:0;">🔔 Activar notificaciones</h3>
+          <ol style="padding-left:18px;line-height:1.6;"><li>Al entrar aparecerá una ventana</li><li>Pulsa <b>Permitir</b></li><li>Listo, ya recibirás notificaciones 💌</li></ol>
+        </div>
+        <div style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);padding:18px;border-radius:18px;">
+          <h3 style="margin-top:0;">📨 Enviar notificaciones (OneSignal)</h3>
+          <ol style="padding-left:18px;line-height:1.6;"><li>Entra a <b>OneSignal.com</b></li><li>Crea una cuenta o inicia sesión</li><li>Selecciona tu aplicación</li><li>Ve a <b>Messages → Push</b></li><li>Haz clic en <b>New Push</b></li></ol>
+          <small>Tip: puedes enviar mensajes románticos, recordatorios o sorpresas 💌</small>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="JS/supabase.js"></script>
+<script src="JS/admin.js"></script>
+</body>
+</html>

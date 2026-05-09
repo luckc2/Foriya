@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Inicio</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="CSS/style.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Cinzel:wght@400;600&family=Lato:wght@300;400&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#ff4d6d">
+<link rel="icon" href="icons/icon-512.png" type="image/png">
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+<script>
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+  OneSignalDeferred.push(async function(OneSignal) {
+    await OneSignal.init({ appId: "a7b23dba-a7ba-4106-b62e-c7f8aa6ea0dd", notifyButton: { enable: true } });
+  });
+</script>
+<style>
+#adminBtn {
+  position: fixed; top: 22px; right: 22px;
+  z-index: 100; opacity: 0.2; background: none;
+  border: none; font-size: 1.5rem; cursor: pointer;
+  transition: opacity 0.3s; text-decoration: none;
+}
+#adminBtn:hover { opacity: 1; }
+</style>
+</head>
+<body>
+<canvas id="lilyCanvas"></canvas>
+<button class="music-btn" id="musicBtn">♪</button>
+<audio id="bgmusic"></audio>
+<div class="page active" id="page0">
+  <span class="welcome-icon">♡</span>
+  <p class="welcome-sub" id="idx-sub">...</p>
+  <h1 class="welcome-name" id="idx-titulo">...</h1>
+  <p class="welcome-date" id="idx-fecha">...</p>
+  <div class="birthday-badge" id="idx-badge">Mensaje</div>
+  <a href="album.html" class="nav-btn">Ver mis fotos →</a>
+</div>
+<button id="adminBtn" title="Configurar">⚙️</button>
+<script src="JS/supabase.js"></script>
+<script src="JS/script.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  try {
+    const c = await getContenido();
+    document.body.style.background = `linear-gradient(135deg, ${c.app_color1||'#ff758c'}, ${c.app_color2||'#ff7eb3'})`;
+    document.getElementById('idx-titulo').textContent = c.app_nombre      || 'Título';
+    document.getElementById('idx-sub').textContent    = c.index_subtitulo || 'Subtítulo';
+    document.getElementById('idx-fecha').textContent  = c.index_fecha     || 'Mensaje';
+    document.getElementById('idx-badge').textContent  = c.index_badge     || 'Etiqueta';
+  } catch(e) {
+    document.getElementById('idx-titulo').textContent = 'Título';
+    document.getElementById('idx-sub').textContent    = 'Subtítulo';
+    document.getElementById('idx-fecha').textContent  = 'Mensaje';
+    document.getElementById('idx-badge').textContent  = 'Etiqueta';
+  }
+  document.getElementById('adminBtn').onclick = () => window.location.href = 'admin.html';
+});
+</script>
+</body>
+</html>

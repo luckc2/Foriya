@@ -1,0 +1,295 @@
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  background: #0a0a0a;
+  background-image:
+    linear-gradient(#0f0f0f 1px, transparent 1px),
+    linear-gradient(to right, #0f0f0f 1px, transparent 1px);
+  background-size: 3.333vmin 3.333vmin;
+  font-family: 'Cormorant Garamond', serif;
+}
+
+/* ── CANVAS ESTRELLAS ── */
+#bg-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw; height: 100vh;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* ── LIRIO CONTAINER ── */
+#lily-scene {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+  pointer-events: none;
+  transform: translateY(-10vh);
+  /*transform: translateY(-80px);*/
+}
+
+/* ── LIRIO SVG ── */
+#lily-svg {
+  width: min(55vmin, 340px);
+  height: min(55vmin, 340px);
+  filter: drop-shadow(0 0 18px rgba(255,117,140,0.5));
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+
+/* pétalos ocultos al inicio */
+.lily-petal {
+  opacity: 0;
+  transform-origin: 50% 100%;
+  transform: scaleY(0) rotate(0deg);
+  transition: opacity 0.6s ease, transform 0.9s cubic-bezier(0.34,1.4,0.64,1);
+}
+
+/* ── UI OVERLAY ── */
+#ui {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: 7vh;
+  pointer-events: none;
+  /*transform: translateY(-80px);*/
+  transform: translateY(-10vh);
+}
+
+/* ── NOMBRE ── */
+#name-title {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(2.2rem, 8vmin, 5rem);
+  font-weight: 600;
+  color: white;
+  letter-spacing: 0.1em;
+  text-shadow: 0 0 40px rgba(255,117,140,0.7), 0 2px 20px rgba(0,0,0,0.8);
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 1s ease, transform 1s ease;
+  margin-bottom: 6px;
+  text-align: center;
+}
+
+#name-title.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ── FRASE ── */
+#phrase {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: clamp(1rem, 3.5vmin, 1.6rem);
+  color: rgba(255,182,210,0.9);
+  letter-spacing: 0.05em;
+  opacity: 0;
+  transition: opacity 1s ease;
+  margin-bottom: 32px;
+  text-align: center;
+  padding: 0 20px;
+  min-height: 2em;
+}
+
+#phrase.visible { opacity: 1; }
+
+/* ── CONTADOR ── */
+#countdown-wrap {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.9s ease, transform 0.9s ease;
+  pointer-events: auto;
+  text-align: center;
+}
+
+#countdown-wrap.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+#countdown-label {
+  font-size: clamp(0.6rem, 2vmin, 0.78rem);
+  letter-spacing: 0.5em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.45);
+  margin-bottom: 14px;
+  display: block;
+}
+
+#countdown-boxes {
+  display: flex;
+  gap: clamp(8px, 2vmin, 16px);
+  justify-content: center;
+}
+
+.cd-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.cd-num {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(1.6rem, 6vmin, 3rem);
+  font-weight: 600;
+  color: white;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,117,140,0.3);
+  border-radius: 10px;
+  min-width: clamp(52px, 14vmin, 80px);
+  padding: 10px 6px 8px;
+  text-align: center;
+  line-height: 1;
+  box-shadow: 0 0 20px rgba(255,117,140,0.15), inset 0 1px 0 rgba(255,255,255,0.07);
+  position: relative;
+  overflow: hidden;
+  transition: color 0.3s ease;
+}
+
+.cd-num::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(255,117,140,0.07) 0%, transparent 50%);
+  pointer-events: none;
+}
+
+.cd-unit {
+  font-size: clamp(0.55rem, 1.8vmin, 0.68rem);
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  color: rgba(255,117,140,0.7);
+}
+
+/* ── BIRTHDAY MESSAGE ── */
+#bday-msg {
+  display: none;
+  font-family: 'Cinzel', serif;
+  font-size: clamp(1.1rem, 4vmin, 2rem);
+  color: #ffb6c1;
+  text-shadow: 0 0 30px rgba(255,100,130,0.8);
+  text-align: center;
+  animation: bdayPulse 2s ease-in-out infinite;
+  padding: 0 20px;
+}
+
+@keyframes bdayPulse {
+  0%,100% { text-shadow: 0 0 20px rgba(255,100,130,0.6); transform: scale(1); }
+  50%      { text-shadow: 0 0 50px rgba(255,100,130,1); transform: scale(1.03); }
+}
+
+/* ── CONFETI ── */
+.petal-confetti {
+  position: fixed;
+  pointer-events: none;
+  z-index: 10;
+  animation: petalFall linear forwards;
+  font-size: clamp(12px, 3vmin, 22px);
+}
+@keyframes petalFall {
+  0%   { transform: translateY(-30px) rotate(0deg) scale(1); opacity: 1; }
+  100% { transform: translateY(110vh) rotate(540deg) scale(0.6); opacity: 0; }
+}
+
+/* ── DÍAS URGENTES ── */
+.cd-num.urgent { color: #ff6b8a; }
+
+/* ── BACK BTN ── */
+.nav-btn {
+  position: fixed;
+  top: 18px;
+  left: 20px;
+  z-index: 20;
+  border: 1px solid rgba(255,255,255,0.2);
+  background: rgba(255,255,255,0.06);
+  backdrop-filter: blur(10px);
+  color: rgba(255,255,255,0.6);
+  font-size: 0.72rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  padding: 9px 18px;
+  border-radius: 100px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+.nav-btn:hover {
+  background: rgba(255,255,255,0.14);
+  color: white;
+  border-color: rgba(255,117,140,0.5);
+}
+
+.music-btn {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 999;
+
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+
+  border: 2px solid rgba(255,255,255,0.6);
+  background: rgba(255,255,255,0.15);
+  backdrop-filter: blur(12px);
+
+  color: white;
+  font-size: 1.2rem;
+  cursor: pointer;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  transition: all 0.3s ease;
+}
+
+.music-btn:hover {
+  transform: scale(1.1);
+  background: rgba(255,255,255,0.35);
+}
+
+.music-btn.playing {
+  animation: pulseMusic 2s infinite;
+}
+
+@keyframes pulseMusic {
+  0%   { box-shadow: 0 0 0 0 rgba(255,255,255,0.6); }
+  70%  { box-shadow: 0 0 0 15px rgba(255,255,255,0); }
+  100% { box-shadow: 0 0 0 0 rgba(255,255,255,0); }
+}
+
+/* ── ANIMACIONES PNG ── */
+@keyframes floatAnim {
+  0%,100% { transform: translateY(0) rotate(-1deg); }
+  50%      { transform: translateY(-18px) rotate(1deg); }
+}
+
+@keyframes spiderBreathe {
+  0%,100% { transform: scale(1); filter: drop-shadow(0 0 25px rgba(220,0,0,0.8)) drop-shadow(0 0 10px rgba(0,0,80,0.6)) brightness(1.05); }
+  50%      { transform: scale(1.04); filter: drop-shadow(0 0 45px rgba(255,0,0,1)) drop-shadow(0 0 18px rgba(0,0,100,0.8)) brightness(1.12); }
+}
+
+@keyframes batmanHover {
+  0%,100% { transform: translateY(0); filter: drop-shadow(0 0 30px rgba(200,160,30,0.5)) drop-shadow(0 0 12px rgba(0,0,0,0.9)) contrast(1.1); }
+  50%      { transform: translateY(-20px); filter: drop-shadow(0 0 50px rgba(220,180,50,0.8)) drop-shadow(0 0 18px rgba(0,0,0,0.95)) contrast(1.15); }
+}
+
+.page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: center;
+
+  padding-top: 80px;
+}

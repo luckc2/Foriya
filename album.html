@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="CSS/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Cinzel:wght@400;600&family=Lato:wght@300;400&display=swap" rel="stylesheet">
+  <title>Album</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#ff4d6d">
+  <link rel="icon" href="icons/icon-512.png" type="image/png">
+  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+  <script>
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+    OneSignalDeferred.push(async function(OneSignal) {
+      await OneSignal.init({ appId: "a7b23dba-a7ba-4106-b62e-c7f8aa6ea0dd", notifyButton: { enable: true } });
+    });
+  </script>
+  <style>
+    .loader {
+      display: flex; align-items: center; justify-content: center;
+      padding: 40px; color: rgba(255,255,255,0.6);
+      font-style: italic; font-family: 'Cormorant Garamond', serif; font-size: 1.1rem;
+    }
+    .foto-item { position: relative; }
+    .foto-item .delete-btn {
+      position: absolute; top: 6px; right: 6px;
+      width: 28px; height: 28px; border-radius: 50%; border: none;
+      background: rgba(0,0,0,0.6); color: white;
+      font-size: 0.9rem; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; transition: opacity 0.3s; z-index: 10;
+    }
+    .foto-item:hover .delete-btn { opacity: 1; }
+    .limit-note {
+      font-size: 0.72rem; color: rgba(255,255,255,0.45);
+      text-align: center; margin: 2px 0 8px; letter-spacing: 0.1em;
+    }
+    #fileInput, #fileInputPolaroid { display: none; }
+    .upload-row { display: flex; flex-direction: column; align-items: center; margin: 8px 0; }
+  </style>
+</head>
+<body>
+  <canvas id="lilyCanvas"></canvas>
+  <button class="music-btn" id="musicBtn">♪</button>
+  <audio id="bgmusic"></audio>
+
+  <div class="story-viewer" id="storyViewer" onclick="closeStory()">
+    <button class="story-close" onclick="closeStory()">×</button>
+    <img id="storyImg" src="" alt="">
+  </div>
+
+  <div class="upload-progress" id="uploadProgress">Subiendo...</div>
+
+  <div class="page active" id="page1">
+    <span class="section-label">Galería</span>
+    <h2 class="section-title" id="album-titulo">Título</h2>
+    <div class="section-divider"></div>
+
+    <div class="upload-row">
+      <button class="upload-btn" id="btnCarrusel" onclick="document.getElementById('fileInput').click()">
+        <span class="icon">📸</span> Agregar foto al carrusel
+      </button>
+      <p class="limit-note" id="noteCarrusel"></p>
+    </div>
+    <input type="file" id="fileInput" accept="image/*" multiple>
+
+    <div class="carousel-wrap">
+      <div class="main-carousel">
+        <div class="carousel-slides" id="carouselSlides">
+          <div class="loader">Cargando fotos...</div>
+        </div>
+      </div>
+      <div class="carousel-nav">
+        <button class="carousel-btn" onclick="prevSlide()">‹</button>
+        <div class="c-dots" id="cDots"></div>
+        <button class="carousel-btn" onclick="nextSlide()">›</button>
+      </div>
+    </div>
+
+    <span class="section-label" id="album-label2" style="margin-top:12px;">Momentos</span>
+    <h2 class="section-title" id="album-titulo2">Especiales </h2>
+    <div class="section-divider"></div>
+
+    <div class="upload-row">
+      <button class="upload-btn" id="btnPolaroid" onclick="document.getElementById('fileInputPolaroid').click()">
+        <span class="icon">📸</span> Agregar foto
+      </button>
+      <p class="limit-note" id="notePolaroid"></p>
+    </div>
+    <input type="file" id="fileInputPolaroid" accept="image/*" multiple>
+
+    <div class="polaroid-grid" id="polaroidGrid">
+      <div class="loader">Cargando...</div>
+    </div>
+
+    <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:16px;">
+      <a href="index.html" class="nav-btn">← Inicio</a>
+      <a href="carta.html" class="nav-btn">Mi carta →</a>
+    </div>
+  </div>
+
+  <script src="JS/supabase.js"></script>
+  <script src="JS/script.js"></script>
+  <script>
+  const MAX_CARRUSEL = 8;
+  const MAX_POLAROID = 14;
+
+  // Generados con loop en lugar de escritos a mano
+  const CAPTIONS_CARRUSEL = Array.from({ length: MAX_CARRUSEL }, (_, i) => `caption_${i + 1}`);
+  const CAPTIONS_POLAROID  = Array.from({ length: MAX_POLAROID }, (_, i) => `polaroid_${i + 1}`);
+
+  window.addEventListener('load', () => { launchConfetti(); });
+
+  document.addEventListener('DOMContentLoaded', async () => {
+    let c = {};
+    try {
+      c = await getContenido();
+      document.body.style.background = `linear-gradient(135deg, ${c.app_color1||'#ff758c'}, ${c.app_color2||'#ff7eb3'})`;
+      document.getElementById('album-titulo').textContent  = c.album_titulo  || 'Título';
+      document.getElementById('album-titulo2').textContent = c.album_titulo2 || 'Especiales';
+      document.getElementById('album-label2').textContent  = c.album_label2  || 'Cards';
+    } catch(e) {
+      document.getElementById('album-titulo').textContent  = 'Título';
+      document.getElementById('album-titulo2').textContent = 'Especiales';
+      document.getElementById('album-label2').textContent  = 'Cards';
+    }
+    await cargarFotos();
+    document.getElementById('fileInput').addEventListener('change', (e) => subirFotos(Array.from(e.target.files), e, 'carrusel'));
+    document.getElementById('fileInputPolaroid').addEventListener('change', (e) => subirFotos(Array.from(e.target.files), e, 'polaroid'));
+  });
+
+  async function subirFotos(files, e, carpeta) {
+    if (!files.length) return;
+    const esCarrusel = carpeta === 'carrusel';
+    const max = esCarrusel ? MAX_CARRUSEL : MAX_POLAROID;
+    const actuales = await sb.listFiles(carpeta);
+    const cantActual = (actuales || []).filter(f => f.name && /\.(jpg|jpeg|png|webp|gif)$/i.test(f.name)).length;
+    const disponibles = max - cantActual;
+    if (disponibles <= 0) {
+      alert(`Ya tienes el máximo de ${max} fotos en ${esCarrusel ? 'el carrusel' : 'polaroid'}.`);
+      e.target.value = '';
+      return;
+    }
+    const aSubir = files.slice(0, disponibles);
+    if (aSubir.length < files.length) alert(`Solo puedes subir ${disponibles} foto(s) más.`);
+    const progress = document.getElementById('uploadProgress');
+    progress.style.display = 'block';
+    for (const file of aSubir) {
+      progress.textContent = `Subiendo ${file.name}...`;
+      await sb.uploadFile(carpeta, file);
+    }
+    progress.textContent = '¡Listo! ✅';
+    setTimeout(() => progress.style.display = 'none', 2000);
+    e.target.value = '';
+    await cargarFotos();
+  }
+
+  async function cargarFotos() {
+    try {
+      const carruselFiles = await sb.listFiles('carrusel');
+      const polaroidFiles = await sb.listFiles('polaroid');
+      const carruselFotos = (carruselFiles || []).filter(f => f.name && /\.(jpg|jpeg|png|webp|gif)$/i.test(f.name)).slice(0, MAX_CARRUSEL);
+      const polaroidFotos = (polaroidFiles || []).filter(f => f.name && /\.(jpg|jpeg|png|webp|gif)$/i.test(f.name)).slice(0, MAX_POLAROID);
+      const c = await getContenido();
+
+      // Notas y botones
+      const noteC = document.getElementById('noteCarrusel');
+      const noteP = document.getElementById('notePolaroid');
+      const btnC  = document.getElementById('btnCarrusel');
+      const btnP  = document.getElementById('btnPolaroid');
+      noteC.textContent = `${carruselFotos.length} / ${MAX_CARRUSEL} fotos`;
+      noteP.textContent = `${polaroidFotos.length} / ${MAX_POLAROID} fotos`;
+      if (carruselFotos.length >= MAX_CARRUSEL) { btnC.classList.add('disabled'); btnC.onclick = null; }
+      else { btnC.classList.remove('disabled'); btnC.onclick = () => document.getElementById('fileInput').click(); }
+      if (polaroidFotos.length >= MAX_POLAROID) { btnP.classList.add('disabled'); btnP.onclick = null; }
+      else { btnP.classList.remove('disabled'); btnP.onclick = () => document.getElementById('fileInputPolaroid').click(); }
+
+      // CARRUSEL
+      const slidesContainer = document.getElementById('carouselSlides');
+      const dotsContainer   = document.getElementById('cDots');
+      if (!carruselFotos.length) {
+        slidesContainer.innerHTML = '<div class="loader">No hay fotos aún</div>';
+        dotsContainer.innerHTML = '';
+      } else {
+        slidesContainer.innerHTML = carruselFotos.map((f, i) => {
+          const url = sb.getFileUrl(`carrusel/${f.name}`);
+          const caption = c[CAPTIONS_CARRUSEL[i]] || '';
+          return `<div class="carousel-slide foto-item">
+            <img src="${url}" loading="lazy">
+            <div class="slide-caption">${caption}</div>
+            <button class="delete-btn" onclick="eliminarFoto('carrusel/${f.name}', event)">×</button>
+          </div>`;
+        }).join('');
+        dotsContainer.innerHTML = carruselFotos.map((_, i) =>
+          `<button class="c-dot${i===0?' active':''}" onclick="goToSlide(${i})"></button>`
+        ).join('');
+        initCarousel();
+      }
+
+      // POLAROID
+      const polaroidGrid = document.getElementById('polaroidGrid');
+      if (!polaroidFotos.length) {
+        polaroidGrid.innerHTML = '<div class="loader" style="grid-column:1/-1">Sube fotos para verlas aquí</div>';
+      } else {
+        polaroidGrid.innerHTML = polaroidFotos.map((f, i) => {
+          const url   = sb.getFileUrl(`polaroid/${f.name}`);
+          const label = c[CAPTIONS_POLAROID[i]] || '';
+          return `<div class="polaroid foto-item" onclick="openStory('${url}')">
+            <img src="${url}" loading="lazy">
+            <p class="polaroid-label">${label}</p>
+            <button class="delete-btn" onclick="eliminarFoto('polaroid/${f.name}', event)">×</button>
+          </div>`;
+        }).join('');
+      }
+    } catch(e) { console.error('Error cargando fotos:', e); }
+  }
+
+  async function eliminarFoto(path, e) {
+    e.stopPropagation();
+    if (!confirm('¿Eliminar esta foto?')) return;
+    const ok = await sb.deleteFile(path);
+    if (ok) { await new Promise(r => setTimeout(r, 800)); await cargarFotos(); }
+    else alert('Error al eliminar, intenta de nuevo');
+  }
+
+  let currentSlide = 0, totalSlides = 0;
+  function initCarousel() {
+    totalSlides = document.querySelectorAll('.carousel-slide').length;
+    currentSlide = 0; updateCarousel();
+    clearInterval(window._carouselTimer);
+    window._carouselTimer = setInterval(() => goToSlide(currentSlide + 1), 4000);
+    const carousel = document.querySelector('.main-carousel');
+    if (carousel) {
+      let txStart = 0;
+      carousel.ontouchstart = e => txStart = e.touches[0].clientX;
+      carousel.ontouchend   = e => {
+        const diff = txStart - e.changedTouches[0].clientX;
+        if (Math.abs(diff) > 40) diff > 0 ? goToSlide(currentSlide+1) : goToSlide(currentSlide-1);
+      };
+    }
+  }
+  function goToSlide(n) { currentSlide = (n + totalSlides) % totalSlides; updateCarousel(); }
+  function updateCarousel() {
+    document.getElementById('carouselSlides').style.transform = `translateX(-${currentSlide * 100}%)`;
+    document.querySelectorAll('.c-dot').forEach((d, i) => d.classList.toggle('active', i === currentSlide));
+  }
+  window.nextSlide = () => goToSlide(currentSlide + 1);
+  window.prevSlide = () => goToSlide(currentSlide - 1);
+  </script>
+</body>
+</html>
