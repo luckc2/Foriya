@@ -631,12 +631,3 @@ function updateButton(isPlaying) {
   musicBtn.classList.toggle('playing', isPlaying);
 }
 updateButton(musicPlaying);
-
-/* ── PWA ── */
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js')
-      .then(reg => console.log('PWA lista 🔥', reg.scope))
-      .catch(err => console.error('Error SW:', err));
-  });
-}
